@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Controle de Mesada - Gabriel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-green-50 min-h-screen">
+
+    <!-- Container Principal -->
+    <div class="max-w-4xl mx-auto px-4 py-8">
+
+        <!-- Header -->
+        <header class="mb-8">
+            <div class="bg-gradient-to-r from-blue-600 to-green-600 rounded-2xl shadow-lg p-8 text-center">
+                <h1 class="text-4xl font-bold text-white">Controle de Mesada do Gabriel</h1>
+            </div>
+        </header>
+
+        <!-- Card Saldo Atual -->
+        <section class="mb-8">
+            <div id="saldo-card" class="bg-white rounded-xl shadow-lg p-8 text-center border-4 border-blue-200">
+                <p class="text-gray-600 text-lg mb-2">Saldo Atual</p>
+                <p id="valor-saldo" class="text-5xl font-bold text-green-600">R$ 0,00</p>
+            </div>
+        </section>
+
+        <!-- Formulário de Transação -->
+        <section class="mb-8">
+            <div class="bg-white rounded-xl shadow-lg p-8">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">Nova Transação</h2>
+
+                <form id="formulario-transacao" class="space-y-4">
+                    <!-- Data -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="data" class="block text-gray-700 font-semibold mb-2">Data</label>
+                            <input type="date" id="data" required class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-blue-500">
+                        </div>
+
+                        <!-- Valor -->
+                        <div>
+                            <label for="valor" class="block text-gray-700 font-semibold mb-2">Valor (R$)</label>
+                            <input type="number" id="valor" step="0.01" placeholder="0.00" required class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-blue-500">
+                        </div>
+                    </div>
+
+                    <!-- Descrição -->
+                    <div>
+                        <label for="descricao" class="block text-gray-700 font-semibold mb-2">Descrição</label>
+                        <input type="text" id="descricao" placeholder="Ex: Mesada semanal, Lanche, etc." required class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-blue-500">
+                    </div>
+
+                    <!-- Tipo -->
+                    <div>
+                        <label class="block text-gray-700 font-semibold mb-3">Tipo</label>
+                        <div class="flex gap-6">
+                            <label class="flex items-center cursor-pointer">
+                                <input type="radio" name="tipo" value="entrada" required class="mr-2 w-5 h-5 text-green-600">
+                                <span class="text-green-600 font-semibold">Entrada</span>
+                            </label>
+                            <label class="flex items-center cursor-pointer">
+                                <input type="radio" name="tipo" value="saida" class="mr-2 w-5 h-5 text-red-600">
+                                <span class="text-red-600 font-semibold">Saída</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Botão Adicionar -->
+                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg transition-all duration-200 text-lg mt-6">
+                        Adicionar Transação
+                    </button>
+                </form>
+
+                <!-- Mensagem de Erro -->
+                <div id="erro-mensagem" class="hidden mt-4 p-4 bg-red-100 border-2 border-red-500 rounded-lg text-red-700 font-semibold"></div>
+            </div>
+        </section>
+
+        <!-- Histórico de Transações -->
+        <section class="mb-8">
+            <div class="bg-white rounded-xl shadow-lg p-8">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">Histórico de Transações</h2>
+
+                <div id="historico" class="space-y-3">
+                    <p class="text-gray-500 text-center py-8">Nenhuma transação registrada ainda.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Botão Limpar -->
+        <div class="flex justify-center mb-8">
+            <button id="btn-limpar" class="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-8 rounded-lg transition-all duration-200">
+                Limpar Todos os Dados
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal Confirmação -->
+    <div id="modal-confirmacao" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl shadow-2xl p-8 max-w-md mx-4">
+            <h3 class="text-2xl font-bold text-gray-800 mb-4">Confirmação</h3>
+            <p class="text-gray-700 mb-6">Tem certeza que deseja apagar todo o histórico? Esta ação não pode ser desfeita.</p>
+
+            <div class="flex gap-4">
+                <button id="btn-cancelar" class="flex-1 bg-gray-400 hover:bg-gray-500 text-white font-bold py-2 rounded-lg transition-all duration-200">
+                    Cancelar
+                </button>
+                <button id="btn-confirmar" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-2 rounded-lg transition-all duration-200">
+                    Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notificação Toast -->
+    <div id="toast" class="hidden fixed bottom-4 right-4 bg-green-600 text-white px-6 py-3 rounded-lg shadow-lg"></div>
+
+    <script>
+        // ===== VARIÁVEIS GLOBAIS =====
+        let transacoes = [];
+        const CHAVE_STORAGE = 'mesadaGabriel_transacoes';
+
+        // ===== INICIALIZAÇÃO =====
+        document.addEventListener('DOMContentLoaded', function() {
+            carregarDoLocalStorage();
+            preencherDataHoje();
+            renderizarSaldo();
+            renderizarHistorico();
+            configurarEventListeners();
+        });
+
+        // ===== FUNÇÕES DE ARMAZENAMENTO =====
+        function salvarNoLocalStorage() {
+            try {
+                const dados = JSON.stringify(transacoes);
+                localStorage.setItem(CHAVE_STORAGE, dados);
+                console.log('✅ Dados salvos:', transacoes.length, 'transações');
+            } catch (error) {
+                console.error('❌ Erro ao salvar:', error);
+                mostrarToast('Erro ao salvar dados', 'red');
+            }
+        }
+
+        function carregarDoLocalStorage() {
+            try {
+                const dados = localStorage.getItem(CHAVE_STORAGE);
+                if (dados) {
+                    transacoes = JSON.parse(dados);
+                    console.log('✅ Dados carregados:', transacoes.length, 'transações');
+                } else {
+                    transacoes = [];
+                }
+            } catch (error) {
+                console.error('❌ Erro ao carregar:', error);
+                transacoes = [];
+            }
+        }
+
+        // ===== FUNÇÕES DE TRANSAÇÃO =====
+        function adicionarTransacao(evento) {
+            evento.preventDefault();
+
+            const data = document.getElementById('data').value;
+            const descricao = document.getElementById('descricao').value.trim();
+            const valor = parseFloat(document.getElementById('valor').value);
+            const tipo = document.querySelector('input[name="tipo"]:checked').value;
+            const erroDiv = document.getElementById('erro-mensagem');
+
+            // Validação
+            if (!data || !descricao || !valor || valor <= 0 || !tipo) {
+                erroDiv.textContent = '❌ Preencha todos os campos corretamente!';
+                erroDiv.classList.remove('hidden');
+                setTimeout(() => erroDiv.classList.add('hidden'), 3000);
+                return;
+            }
+
+            erroDiv.classList.add('hidden');
+
+            const novaTransacao = {
+                id: Date.now(),
+                data: data,
+                descricao: descricao,
+                valor: valor,
+                tipo: tipo
+            };
+
+            transacoes.push(novaTransacao);
+            salvarNoLocalStorage();
+            renderizarSaldo();
+            renderizarHistorico();
+
+            // Limpar formulário
+            document.getElementById('formulario-transacao').reset();
+            preencherDataHoje();
+            mostrarToast('✅ Transação adicionada com sucesso!', 'green');
+        }
+
+        function deleteTransacao(id) {
+            transacoes = transacoes.filter(t => t.id !== id);
+            salvarNoLocalStorage();
+            renderizarSaldo();
+            renderizarHistorico();
+            mostrarToast('🗑️ Transação removida!', 'green');
+        }
+
+        // ===== FUNÇÕES DE RENDERIZAÇÃO =====
+        function calcularSaldo() {
+            const entradas = transacoes
+                .filter(t => t.tipo === 'entrada')
+                .reduce((acc, t) => acc + t.valor, 0);
+
+            const saidas = transacoes
+                .filter(t => t.tipo === 'saida')
+                .reduce((acc, t) => acc + t.valor, 0);
+
+            return entradas - saidas;
+        }
+
+        function renderizarSaldo() {
+            const saldo = calcularSaldo();
+            const valorSaldoEl = document.getElementById('valor-saldo');
+            const saldoCardEl = document.getElementById('saldo-card');
+
+            const saldoFormatado = saldo.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            valorSaldoEl.textContent = saldoFormatado;
+
+            // Alterar cor baseado no saldo
+            saldoCardEl.classList.remove('border-green-200', 'border-red-200', 'border-gray-200');
+            if (saldo > 0) {
+                saldoCardEl.classList.add('border-green-200');
+                valorSaldoEl.classList.remove('text-red-600', 'text-gray-600');
+                valorSaldoEl.classList.add('text-green-600');
+            } else if (saldo < 0) {
+                saldoCardEl.classList.add('border-red-200');
+                valorSaldoEl.classList.remove('text-green-600', 'text-gray-600');
+                valorSaldoEl.classList.add('text-red-600');
+            } else {
+                saldoCardEl.classList.add('border-gray-200');
+                valorSaldoEl.classList.remove('text-green-600', 'text-red-600');
+                valorSaldoEl.classList.add('text-gray-600');
+            }
+        }
+
+        function renderizarHistorico() {
+            const historicoDiv = document.getElementById('historico');
+
+            if (transacoes.length === 0) {
+                historicoDiv.innerHTML = '<p class="text-gray-500 text-center py-8">Nenhuma transação registrada ainda.</p>';
+                return;
+            }
+
+            // Ordenar por data (mais recente primeiro)
+            const transacoesOrdenadas = [...transacoes].sort((a, b) => new Date(b.data) - new Date(a.data));
+
+            historicoDiv.innerHTML = transacoesOrdenadas.map(t => {
+                const dataFormatada = new Date(t.data + 'T00:00:00').toLocaleDateString('pt-BR');
+                const valorFormatado = t.valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+                const ehEntrada = t.tipo === 'entrada';
+                const corTexto = ehEntrada ? 'text-green-600' : 'text-red-600';
+                const prefixo = ehEntrada ? '+' : '-';
+                const corFundo = ehEntrada ? 'bg-green-100' : 'bg-red-100';
+
+                return `
+                    <div class="flex justify-between items-center p-4 ${corFundo} rounded-lg hover:shadow-md transition-all">
+                        <div class="flex-1">
+                            <p class="text-gray-800 font-semibold">${t.descricao}</p>
+                            <p class="text-gray-600 text-sm">${dataFormatada}</p>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <p class="font-bold text-lg ${corTexto}">
+                                ${prefixo} ${valorFormatado}
+                            </p>
+                            <button onclick="deleteTransacao(${t.id})" class="bg-red-100 hover:bg-red-200 text-red-600 font-bold px-4 py-2 rounded-lg transition-all duration-200">
+                                🗑️ Remover
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ===== FUNÇÕES AUXILIARES =====
+        function preencherDataHoje() {
+            const hoje = new Date().toISOString().split('T')[0];
+            document.getElementById('data').value = hoje;
+        }
+
+        function mostrarToast(mensagem, tipo = 'green') {
+            const toast = document.getElementById('toast');
+            toast.textContent = mensagem;
+            toast.classList.remove('hidden');
+            toast.classList.add('bg-' + tipo + '-600');
+
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        // ===== MODAL CONFIRMAÇÃO =====
+        function abrirModalConfirmacao() {
+            document.getElementById('modal-confirmacao').classList.remove('hidden');
+        }
+
+        function fecharModalConfirmacao() {
+            document.getElementById('modal-confirmacao').classList.add('hidden');
+        }
+
+        function limparDados() {
+            transacoes = [];
+            localStorage.removeItem(CHAVE_STORAGE);
+            renderizarSaldo();
+            renderizarHistorico();
+            fecharModalConfirmacao();
+            mostrarToast('✅ Todos os dados foram apagados!', 'green');
+        }
+
+        // ===== EVENT LISTENERS =====
+        function configurarEventListeners() {
+            document.getElementById('formulario-transacao').addEventListener('submit', adicionarTransacao);
+            document.getElementById('btn-limpar').addEventListener('click', abrirModalConfirmacao);
+            document.getElementById('btn-cancelar').addEventListener('click', fecharModalConfirmacao);
+            document.getElementById('btn-confirmar').addEventListener('click', limparDados);
+
+            // Fechar modal ao clicar fora
+            document.getElementById('modal-confirmacao').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    fecharModalConfirmacao();
+                }
+            });
+        }
+    </script>
+
+</body>
+</html>
